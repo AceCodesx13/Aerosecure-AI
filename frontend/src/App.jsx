@@ -1,38 +1,27 @@
-import { Navigate, Route, Routes} from "react-router-dom";
-import { Paper, Stack, Typography } from "@mui/material";
+import { useCallback, useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "./app/AppLayout.jsx";
+import LoginPage from "./features/auth/LoginPage.jsx";
+import { clearSession, loadSession } from "./features/auth/auth.js";
 import OrdersPage from "./features/orders/OrdersPage.jsx";
 import PredictionPage from "./features/prediction/PredictionPage.jsx";
 import SupplierRecommendationPage from "./features/supplier-recommendation/SupplierRecommendationPage.jsx";
 
-function PlaceholderPage({ title, description }) {
-  return (
-    <Stack spacing={2}>
-      <div>
-        <Typography variant="overline" color="secondary.main">
-          AEROSECURE AI
-        </Typography>
-        <Typography variant="h4" component="h1" fontWeight={700}>
-          {title}
-        </Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
-          {description}
-        </Typography>
-      </div>
-
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Typography color="text.secondary">
-          This page is ready for its content.
-        </Typography>
-      </Paper>
-    </Stack>
-  );
-}
-
 export default function App() {
+  const [session, setSession] = useState(loadSession);
+
+  const logout = useCallback(() => {
+    clearSession();
+    setSession(null);
+  }, []);
+
+  if (!session) {
+    return <LoginPage onLogin={setSession} />;
+  }
+
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<AppLayout session={session} onLogout={logout} />}>
         <Route index element={<Navigate to="/orders" replace />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/prediction" element={<PredictionPage />} />

@@ -1,9 +1,26 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def auth_secret(monkeypatch):
+    monkeypatch.setenv(
+        "AEROSECURE_AUTH_SECRET",
+        "test-only-secret-that-is-at-least-32-characters",
+    )
+
+
+def auth_headers():
+    response = client.post(
+        "/auth/login",
+        json={"username": "student", "password": "student-test"},
+    )
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def test_health_endpoint():
@@ -30,7 +47,7 @@ def test_predict_endpoint():
         "order_month": 10,
     }
 
-    response = client.post("/predict", json=request_data)
+    response = client.post("/predict", json=request_data, headers=auth_headers())
 
     assert response.status_code == 200
 
@@ -61,6 +78,11 @@ def test_predict_rejects_invalid_quantity():
         "order_month": 10,
     }
 
-    response = client.post("/predict", json=request_data)
+    response = client.post("/predict", json=request_data, headers=auth_headers())
 
     assert response.status_code == 422
+
+
+def test_predict_requires_login():
+    response = client.post("/predict", json={})
+    assert response.status_code == 401

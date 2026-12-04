@@ -24,7 +24,17 @@ Make sure the projectâ€™s `.venv` exists at the repository root and the backendâ
 From the repository root, start the backend and frontend with:
 
 ```bash
-npm --prefix frontend run dev
+AEROSECURE_AUTH_SECRET="local-development-secret-at-least-32-characters" npm --prefix frontend run dev
 ```
 
 Open the Vite address shown in the terminal, usually `http://localhost:5173`. Press `Ctrl+C` to stop both servers.
+
+Sign in with one of the prototype accounts:
+
+| Username | Password | Access level |
+|---|---|---|
+| `student` | `student-test` | Unrestricted orders |
+| `mentor` | `mentor-test` | Unrestricted and Restricted orders |
+| `administrator` | `admin-test` | All orders |
+
+The role comes from the authenticated account. It cannot be selected or overridden in the dashboard.

@@ -12,8 +12,6 @@ import {
 import { DataGrid } from "@mui/x-data-grid";
 
 const API_LIMIT = 500;
-const DASHBOARD_USER = "dashboard-user";
-
 function formatLabel(value) {
   return value
     .replaceAll("_", " ")
@@ -68,7 +66,8 @@ function SummaryCard({ label, value, detail, highlight = false }) {
 }
 
 export default function OrdersPage() {
-  const { role } = useOutletContext();
+  const { session, onLogout } = useOutletContext();
+  const { role, token } = session;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -85,13 +84,17 @@ export default function OrdersPage() {
       try {
         const response = await fetch(`/api/orders?limit=${API_LIMIT}`, {
           headers: {
-            "x-user": DASHBOARD_USER,
-            "x-role": role,
+            Authorization: `Bearer ${token}`,
           },
           signal: controller.signal,
         });
 
         const result = await response.json().catch(() => null);
+
+        if (response.status === 401) {
+          onLogout();
+          return;
+        }
 
         if (!response.ok) {
           throw new Error(
@@ -114,7 +117,7 @@ export default function OrdersPage() {
     loadOrders();
 
     return () => controller.abort();
-  }, [role, reloadKey]);
+  }, [onLogout, reloadKey, token]);
 
   const rows = useMemo(
     () =>

@@ -4,14 +4,12 @@ import {
   AppBar,
   Box,
   Drawer,
-  FormControl,
+  Button,
   IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  MenuItem,
-  Select,
   Toolbar,
   Typography,
   useMediaQuery,
@@ -23,7 +21,7 @@ import TimelineOutlinedIcon from "@mui/icons-material/TimelineOutlined";
 import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
 import Brightness4OutlinedIcon from "@mui/icons-material/Brightness4Outlined";
 import Brightness7OutlinedIcon from "@mui/icons-material/Brightness7Outlined";
-import { useColorMode } from "./ColorModeProvider.jsx";
+import { useColorMode } from "./colorMode.js";
 
 const drawerWidth = 248;
 const sidebarBackground = "#102438";
@@ -38,8 +36,13 @@ const pages = [
   },
 ];
 
-export default function AppLayout() {
-  const [role, setRole] = useState("student");
+function formatRole(role) {
+  return role === "administrator"
+    ? "Admin"
+    : role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+export default function AppLayout({ session, onLogout }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -237,31 +240,22 @@ export default function AppLayout() {
               </Typography>
             </Box>
 
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ display: { xs: "none", sm: "block" } }}
-            >
-              View as
-            </Typography>
-
-            <FormControl size="small" sx={{ minWidth: 130 }}>
-              <Select
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-                inputProps={{ "aria-label": "Select user role" }}
-                sx={{ bgcolor: "background.paper" }}
-              >
-                <MenuItem value="student">Student</MenuItem>
-                <MenuItem value="mentor">Mentor</MenuItem>
-                <MenuItem value="administrator">Admin</MenuItem>
-              </Select>
-            </FormControl>
+            <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
+              <Typography variant="body2" fontWeight={700}>
+                {session.username}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {formatRole(session.role)}
+              </Typography>
+            </Box>
+            <Button variant="outlined" onClick={onLogout}>
+              Sign out
+            </Button>
           </Toolbar>
         </AppBar>
 
         <Box sx={{ px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, md: 4 } }}>
-          <Outlet context={{ role }} />
+          <Outlet context={{ session, onLogout }} />
         </Box>
       </Box>
     </Box>

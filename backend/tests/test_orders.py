@@ -15,12 +15,28 @@ def temp_log(tmp_path, monkeypatch):
     # dont write to the real log
     log_path = tmp_path / "access_log.csv"
     monkeypatch.setattr(access_service, "LOG_PATH", log_path)
+    monkeypatch.setenv(
+        "AEROSECURE_AUTH_SECRET",
+        "test-only-secret-that-is-at-least-32-characters",
+    )
     return log_path
 
 
-def get_orders(role, user="jad", limit=None):
+def get_token(role):
+    password = "admin-test" if role == "administrator" else f"{role}-test"
+    response = client.post(
+        "/auth/login",
+        json={"username": role, "password": password},
+    )
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+def get_orders(role, limit=None, extra_headers=None):
     params = {"limit": limit} if limit else {}
-    return client.get("/orders", headers={"X-User": user, "X-Role": role}, params=params)
+    headers = {"Authorization": f"Bearer {get_token(role)}"}
+    headers.update(extra_headers or {})
+    return client.get("/orders", headers=headers, params=params)
 
 
 def test_student_only_gets_unrestricted():
@@ -52,22 +68,28 @@ def test_limit_controls_how_many_are_returned():
     assert len(data["orders"]) == 10
 
 
-def test_unknown_role_is_rejected():
-    response = get_orders("hacker")
-    assert response.status_code == 403
-
-
-def test_missing_headers_are_rejected():
+def test_missing_login_is_rejected():
     response = client.get("/orders")
-    assert response.status_code == 422
+    assert response.status_code == 401
+
+
+def test_role_headers_cannot_escalate_permissions():
+    response = get_orders(
+        "student",
+        extra_headers={"X-User": "administrator", "X-Role": "administrator"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "student"
+    assert response.json()["visible_count"] == 6637
 
 
 def test_every_request_is_logged(temp_log):
-    get_orders("student", user="jad")
-    get_orders("hacker", user="someone")
+    get_orders("student")
+    get_orders("administrator")
 
     with temp_log.open(encoding="utf-8", newline="") as f:
         lines = list(csv.DictReader(f))
 
-    assert [line["user"] for line in lines] == ["jad", "someone"]
-    assert lines[1]["allowed"] == "0"
+    assert [line["user"] for line in lines] == ["student", "administrator"]
+    assert [line["allowed"] for line in lines] == ["6637", "20000"]

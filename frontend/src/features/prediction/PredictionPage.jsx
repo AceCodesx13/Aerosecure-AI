@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -127,6 +128,7 @@ function PredictionMetric({ label, value, accent, description }) {
 }
 
 export default function PredictionPage() {
+  const { session, onLogout } = useOutletContext();
   const [form, setForm] = useState(initialForm);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -157,11 +159,19 @@ export default function PredictionPage() {
     try {
       const response = await fetch("/api/predict", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${session.token}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(payload),
       });
 
       const responseBody = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        onLogout();
+        return;
+      }
 
       if (!response.ok) {
         const detail = responseBody?.detail;
