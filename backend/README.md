@@ -21,6 +21,24 @@ Alternatively, set `AEROSECURE_MODEL_PATH` to the model's local location:
 
 export AEROSECURE_MODEL_PATH="/path/to/model.joblib"
 
+## Authentication setup
+
+Set a private signing secret before starting the API. It must contain at least 32 characters and must not be committed to GitHub:
+
+```bash
+export AEROSECURE_AUTH_SECRET="replace-this-with-a-private-random-secret"
+```
+
+The prototype accounts are:
+
+| Username | Password | Role |
+|---|---|---|
+| `student` | `student-test` | Student |
+| `mentor` | `mentor-test` | Mentor |
+| `administrator` | `admin-test` | Administrator |
+
+These are demonstration accounts with salted password hashes. Replace them with the sponsor's identity provider before production use.
+
 ## Run the API
 From the project root, run:
 
@@ -33,9 +51,10 @@ The API will be available at `http://127.0.0.1:8000`.
 ## Endpoints
 - `GET /` confirms that the backend is running.
 - `GET /health` returns the API health status.
-- `GET /orders` returns orders allowed for the provided user and role.
-- `POST /maintenance/recommend` returns a supplier recommendation or escalation decision.
-- `POST /predict` accepts supplier-order information and returns delivery-time prediction fields.
+- `POST /auth/login` verifies a prototype account and returns a one-hour bearer token.
+- `GET /orders` requires that bearer token and returns orders allowed for its authenticated role.
+- `POST /maintenance/recommend` requires login and returns a supplier recommendation or escalation decision.
+- `POST /predict` requires login, accepts supplier-order information, and returns delivery-time prediction fields.
 - `GET /docs` opens the interactive Swagger API documentation.
 
 ## Test the prediction endpoint

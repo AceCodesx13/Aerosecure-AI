@@ -1,18 +1,7 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CssBaseline, ThemeProvider } from "@mui/material";
+import { ColorModeContext } from "./colorMode.js";
 import createAppTheme from "./theme.js";
-
-const ColorModeContext = createContext(null);
-
-export function useColorMode() {
-  const context = useContext(ColorModeContext);
-
-  if (!context) {
-    throw new Error("useColorMode must be used inside ColorModeProvider");
-  }
-
-  return context;
-}
 
 function getSavedMode() {
   try {

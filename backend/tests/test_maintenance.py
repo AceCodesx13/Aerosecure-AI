@@ -11,6 +11,23 @@ from supplier_selection import build_lead_times, history_estimator
 
 client = TestClient(app)
 ROOT = Path(__file__).resolve().parents[2]
+AUTH_HEADERS = {}
+
+
+@pytest.fixture(autouse=True)
+def auth_setup(monkeypatch):
+    global AUTH_HEADERS
+    monkeypatch.setenv(
+        "AEROSECURE_AUTH_SECRET",
+        "test-only-secret-that-is-at-least-32-characters",
+    )
+    response = client.post(
+        "/auth/login",
+        json={"username": "mentor", "password": "mentor-test"},
+    )
+    AUTH_HEADERS = {
+        "Authorization": f"Bearer {response.json()['access_token']}"
+    }
 
 
 def fake_rows(supplier, days):
@@ -42,7 +59,11 @@ def body(**overrides):
 
 
 def post(**overrides):
-    return client.post("/maintenance/recommend", json=body(**overrides))
+    return client.post(
+        "/maintenance/recommend",
+        json=body(**overrides),
+        headers=AUTH_HEADERS,
+    )
 
 
 def test_recommends_supplier_with_most_time(fixed_leads):
@@ -96,7 +117,15 @@ def test_bad_input_is_rejected():
     assert post(scenario_date="not a date").status_code == 422
     b = body()
     del b["buffer_days"]
-    assert client.post("/maintenance/recommend", json=b).status_code == 422
+    assert client.post(
+        "/maintenance/recommend",
+        json=b,
+        headers=AUTH_HEADERS,
+    ).status_code == 422
+
+
+def test_missing_login_is_rejected():
+    assert client.post("/maintenance/recommend", json=body()).status_code == 401
 
 
 def test_honeywell_scenarios_through_endpoint(monkeypatch):
